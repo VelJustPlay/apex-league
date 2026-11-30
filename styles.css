@@ -1,5 +1,5 @@
 /* ============================================================
-   Apex League — purple racing league manager
+   Axion Point System — racing league manager
    ============================================================ */
 
 :root {
@@ -113,7 +113,7 @@ a { color: inherit; text-decoration: none; }
 
 .brand__logo {
   width: 46px; height: 46px;
-  border-radius: 14px;
+  border-radius: 50%;
   object-fit: cover;
   box-shadow: 0 0 0 1px rgba(232, 121, 249, 0.4), 0 10px 26px -10px rgba(168, 85, 247, 0.9);
   animation: logoGlow 6s ease-in-out infinite;
@@ -1442,7 +1442,7 @@ input[type="color"] {
 
 .start__logo {
   width: 104px; height: 104px;
-  border-radius: 26px;
+  border-radius: 50%;
   object-fit: cover;
   box-shadow: 0 0 0 1px rgba(232, 121, 249, 0.45), 0 26px 60px -22px rgba(168, 85, 247, 0.95);
   animation: logoGlow 6s ease-in-out infinite, bob 7s ease-in-out infinite;
@@ -1484,7 +1484,7 @@ input[type="color"] {
 
 @media (max-width: 520px) {
   .start { padding: 34px 14px; }
-  .start__logo { width: 84px; height: 84px; border-radius: 22px; }
+  .start__logo { width: 84px; height: 84px; border-radius: 50%; }
   .league-saved { display: none; }
 }
 

@@ -1,5 +1,5 @@
 /* ============================================================
-   Apex League — data, scoring & persistence
+   Axion Point System — data, scoring & persistence
    Plain browser script: exposes window.Store
    ============================================================ */
 (function (global) {
@@ -621,7 +621,7 @@
       }
       var normalized = normalize(parsed);
       if (!normalized) {
-        return { ok: false, error: 'This file does not look like an Apex League save.' };
+        return { ok: false, error: 'This file does not look like an Axion Point System save.' };
       }
       this.data = normalized;
       this.activeId = uid('league_');
@@ -640,7 +640,7 @@
     exportJSON: function () {
       if (!this.data) return '{}';
       var payload = clone(this.data);
-      payload.app = 'apex-league';
+      payload.app = 'axion-point-system';
       payload.exportedAt = new Date().toISOString();
       return JSON.stringify(payload, null, 2);
     },

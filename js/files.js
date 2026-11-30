@@ -1,5 +1,5 @@
 /* ============================================================
-   Apex League — real file handles (File System Access API)
+   Axion Point System — real file handles (File System Access API)
    Exposes window.Files for saving into an existing file and
    remembering that link between sessions.
    ============================================================ */
@@ -8,7 +8,7 @@
 
   var DB_NAME = 'apex-league-files';
   var STORE_NAME = 'handles';
-  var TYPES = [{ description: 'Apex League save', accept: { 'application/json': ['.json'] } }];
+  var TYPES = [{ description: 'Axion Point System save', accept: { 'application/json': ['.json'] } }];
   var supported = typeof global.showSaveFilePicker === 'function' && typeof global.showOpenFilePicker === 'function';
 
   function database() {
@@ -46,7 +46,7 @@
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 40);
-    return 'apex-league-' + (slug || 'league') + '.json';
+    return 'axion-point-' + (slug || 'league') + '.json';
   }
 
   function pickSave(name) {

@@ -1,5 +1,5 @@
 /* ============================================================
-   Apex League — rendering, animations & dialogs
+   Axion Point System — rendering, animations & dialogs
    Plain browser script: exposes window.UI
    ============================================================ */
 (function (global) {

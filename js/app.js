@@ -1,5 +1,5 @@
 /* ============================================================
-   Apex League — interactions
+   Axion Point System — interactions
    Plain browser script: exposes window.ApexApp
    ============================================================ */
 (function () {
@@ -610,7 +610,7 @@
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
     link.href = url;
-    link.download = window.Files ? window.Files.fileName(Store.data.league.name) : 'apex-league.json';
+    link.download = window.Files ? window.Files.fileName(Store.data.league.name) : 'axion-point-system.json';
     document.body.appendChild(link);
     link.click();
     link.remove();
