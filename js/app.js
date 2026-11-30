@@ -602,6 +602,45 @@
     UI.toast('Last scoring position removed.');
   }
 
+  /* ---------- points image ---------- */
+
+  function openImageDialog() {
+    if (!Store.data) return;
+    if (!Store.data.drivers.length) {
+      UI.toast('Add at least one driver before saving an image.', 'err');
+      return;
+    }
+    UI.openDialog({
+      title: 'Save points as an image',
+      submitLabel: 'Close',
+      body: '<p class="hint">Export the current drivers\u2019 and constructors\u2019 standings as a shareable picture.</p>' +
+        '<div class="format-grid">' +
+        '<button class="format-card" type="button" data-act="export-image" data-format="png"><strong>PNG</strong><span>Sharpest quality \u2014 best for sharing or editing.</span></button>' +
+        '<button class="format-card" type="button" data-act="export-image" data-format="jpg"><strong>JPG</strong><span>Smaller file \u2014 handy for chats and social posts.</span></button>' +
+        '</div>',
+      onSubmit: function () {}
+    });
+  }
+
+  function exportImage(format) {
+    var dlg = document.getElementById('modal');
+    if (dlg && dlg.open) dlg.close();
+    if (!Store.data) return;
+    if (!window.StandingsImage) {
+      UI.toast('Image export is unavailable in this browser.', 'err');
+      return;
+    }
+    window.StandingsImage.save(format).then(function (name) {
+      UI.toast('Image saved as ' + name + '.');
+    }).catch(function (err) {
+      if (err && err.message === 'No drivers to draw.') {
+        UI.toast('Add at least one driver before saving an image.', 'err');
+      } else {
+        UI.toast('Could not create the image.', 'err');
+      }
+    });
+  }
+
   /* ---------- files & league ---------- */
 
   function downloadLeague() {
@@ -749,6 +788,8 @@
       case 'results-race': return editResults(id);
       case 'add-points-row': return addPointsRow();
       case 'remove-points-row': return removePointsRow();
+      case 'save-image': return openImageDialog();
+      case 'export-image': return exportImage(element.getAttribute('data-format') || 'png');
       case 'create-league': return createLeague();
       case 'open-league': return openSavedLeague(id);
       case 'delete-league': return deleteSavedLeague(id);

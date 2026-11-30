@@ -1268,6 +1268,32 @@ input[type="color"] {
 
 .result-row__car { width: 40px; color: var(--team); flex: none; }
 
+/* ---------- image export ---------- */
+
+.format-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+
+.format-card {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.format-card:hover { border-color: var(--line-strong); background: rgba(168, 85, 247, 0.14); transform: translateY(-1px); }
+
+.format-card strong { font-size: 17px; font-weight: 700; }
+
+.format-card span { font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+@media (max-width: 520px) {
+  .format-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- modal ---------- */
 
 .modal {
