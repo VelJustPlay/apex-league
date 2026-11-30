@@ -5,7 +5,8 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'apex-league-v1';
+  var INDEX_KEY = 'apex-league-index-v1';
+  var LEAGUE_PREFIX = 'apex-league-v1:';
   var DEFAULT_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#a855f7', '#e879f9', '#22d3ee', '#f59e0b', '#ec4899', '#6366f1', '#34d399', '#f97316', '#8b5cf6', '#f43f5e'];
 
@@ -17,84 +18,16 @@
     return JSON.parse(JSON.stringify(value));
   }
 
-  function demoState() {
+  function blankState(name, season) {
     return {
       version: 1,
-      league: { name: 'Purple Apex League', season: 'Season 1' },
+      league: { name: name || 'My Racing League', season: season || 'Season 1' },
       points: DEFAULT_POINTS.slice(),
-      teams: [
-        { id: 'team_violet', name: 'Violet Vortex', manufacturer: 'Vortex Motors', color: '#a855f7' },
-        { id: 'team_nebula', name: 'Nebula Racing', manufacturer: 'Nebula Dynamics', color: '#22d3ee' },
-        { id: 'team_ember', name: 'Ember Comet', manufacturer: 'Comet Works', color: '#f59e0b' },
-        { id: 'team_rose', name: 'Rose Horizon', manufacturer: 'Horizon Auto', color: '#ec4899' }
-      ],
-      drivers: [
-        { id: 'drv_kira', name: 'Kira Solace', teamId: 'team_violet', number: 7 },
-        { id: 'drv_milo', name: 'Milo Vane', teamId: 'team_violet', number: 11 },
-        { id: 'drv_ines', name: 'Ines Duarte', teamId: 'team_nebula', number: 4 },
-        { id: 'drv_theo', name: 'Theo Kask', teamId: 'team_nebula', number: 22 },
-        { id: 'drv_juno', name: 'Juno Park', teamId: 'team_ember', number: 3 },
-        { id: 'drv_rafael', name: 'Rafael Costa', teamId: 'team_ember', number: 16 },
-        { id: 'drv_sana', name: 'Sana Okafor', teamId: 'team_rose', number: 9 },
-        { id: 'drv_lior', name: 'Lior Halevi', teamId: 'team_rose', number: 27 }
-      ],
-      tracks: [
-        { id: 'track_aurelia', name: 'Aurelia Circuit', location: 'Val d\u2019Aurelia' },
-        { id: 'track_nightfall', name: 'Nightfall Street', location: 'Kestrel City' },
-        { id: 'track_bay', name: 'Kestrel Bay', location: 'Coastal Loop' },
-        { id: 'track_ember', name: 'Ember Ridge', location: 'Highlands' }
-      ],
-      races: [
-        {
-          id: 'race_1',
-          name: 'Aurelia Grand Prix',
-          trackId: 'track_aurelia',
-          date: '2026-09-13',
-          results: [
-            { driverId: 'drv_kira', position: 1 },
-            { driverId: 'drv_ines', position: 2 },
-            { driverId: 'drv_juno', position: 3 },
-            { driverId: 'drv_milo', position: 4 },
-            { driverId: 'drv_rafael', position: 5 },
-            { driverId: 'drv_sana', position: 6 },
-            { driverId: 'drv_theo', position: 7 }
-          ]
-        },
-        {
-          id: 'race_2',
-          name: 'Nightfall Grand Prix',
-          trackId: 'track_nightfall',
-          date: '2026-10-04',
-          results: [
-            { driverId: 'drv_juno', position: 1 },
-            { driverId: 'drv_kira', position: 2 },
-            { driverId: 'drv_theo', position: 3 },
-            { driverId: 'drv_ines', position: 4 },
-            { driverId: 'drv_sana', position: 5 },
-            { driverId: 'drv_lior', position: 6 },
-            { driverId: 'drv_milo', position: 7 }
-          ]
-        },
-        {
-          id: 'race_3',
-          name: 'Kestrel Bay Grand Prix',
-          trackId: 'track_bay',
-          date: '2026-10-25',
-          results: [
-            { driverId: 'drv_ines', position: 1 },
-            { driverId: 'drv_milo', position: 2 },
-            { driverId: 'drv_kira', position: 3 },
-            { driverId: 'drv_juno', position: 4 },
-            { driverId: 'drv_rafael', position: 5 },
-            { driverId: 'drv_theo', position: 6 },
-            { driverId: 'drv_lior', position: 7 },
-            { driverId: 'drv_sana', position: 8 }
-          ]
-        }
-      ],
-      driverAdjustments: [
-        { id: 'adj_1', driverId: 'drv_sana', points: 3, reason: 'Fastest lap bonus', date: '2026-10-04' }
-      ],
+      teams: [],
+      drivers: [],
+      tracks: [],
+      races: [],
+      driverAdjustments: [],
       teamAdjustments: []
     };
   }
@@ -227,12 +160,20 @@
     };
   }
 
-  function readStorage() {
+  function readJSON(key) {
     try {
-      var text = global.localStorage.getItem(STORAGE_KEY);
+      var text = global.localStorage.getItem(key);
       return text ? JSON.parse(text) : null;
     } catch (err) {
       return null;
+    }
+  }
+
+  function writeJSON(key, value) {
+    try {
+      global.localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+      /* storage might be unavailable (private mode / file protocol) */
     }
   }
 
@@ -242,9 +183,22 @@
     data: null,
 
     init: function () {
-      var raw = readStorage();
-      this.data = normalize(raw) || demoState();
-      return this.data;
+      this.data = null;
+      this.activeId = null;
+      var stored = readJSON(INDEX_KEY);
+      this.index = Array.isArray(stored)
+        ? stored.filter(function (entry) { return entry && entry.id; }).map(function (entry) {
+            return {
+              id: String(entry.id),
+              name: asString(entry.name, 48) || 'Untitled league',
+              season: asString(entry.season, 32) || 'Season 1',
+              drivers: asNumber(entry.drivers, 0),
+              races: asNumber(entry.races, 0),
+              updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : ''
+            };
+          })
+        : [];
+      return this.index;
     },
 
     pointsFor: function (position) {
@@ -253,11 +207,9 @@
     },
 
     save: function () {
-      try {
-        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-      } catch (err) {
-        /* storage might be unavailable (private mode / file protocol) */
-      }
+      if (!this.data || !this.activeId) return;
+      writeJSON(LEAGUE_PREFIX + this.activeId, this.data);
+      this.touchIndex();
     },
 
     compute: function () {
@@ -553,16 +505,63 @@
       this.save();
     },
 
-    /* ---------- files ---------- */
+    /* ---------- league library ---------- */
 
-    exportJSON: function () {
-      var payload = clone(this.data);
-      payload.app = 'apex-league';
-      payload.exportedAt = new Date().toISOString();
-      return JSON.stringify(payload, null, 2);
+    touchIndex: function () {
+      if (!this.data || !this.activeId) return;
+      var meta = {
+        id: this.activeId,
+        name: this.data.league.name,
+        season: this.data.league.season,
+        drivers: this.data.drivers.length,
+        races: this.data.races.length,
+        updatedAt: new Date().toISOString()
+      };
+      var found = false;
+      this.index = this.index.map(function (entry) {
+        if (entry.id !== meta.id) return entry;
+        found = true;
+        return Object.assign({}, entry, meta);
+      });
+      if (!found) this.index.unshift(meta);
+      writeJSON(INDEX_KEY, this.index);
     },
 
-    importJSON: function (text) {
+    listLeagues: function () {
+      return this.index.slice().sort(function (a, b) {
+        return String(b.updatedAt).localeCompare(String(a.updatedAt));
+      });
+    },
+
+    createLeague: function (options) {
+      this.data = blankState(options && options.name, options && options.season);
+      this.activeId = uid('league_');
+      this.save();
+      return this.activeId;
+    },
+
+    openLeague: function (id) {
+      var raw = readJSON(LEAGUE_PREFIX + id);
+      var state = raw ? normalize(raw) : null;
+      if (!state) return false;
+      this.data = state;
+      this.activeId = id;
+      return true;
+    },
+
+    deleteLeague: function (id) {
+      try {
+        global.localStorage.removeItem(LEAGUE_PREFIX + id);
+      } catch (err) { /* ignore */ }
+      this.index = this.index.filter(function (entry) { return entry.id !== id; });
+      writeJSON(INDEX_KEY, this.index);
+      if (this.activeId === id) {
+        this.data = null;
+        this.activeId = null;
+      }
+    },
+
+    importLeague: function (text) {
       var parsed;
       try {
         parsed = JSON.parse(text);
@@ -574,24 +573,25 @@
         return { ok: false, error: 'This file does not look like an Apex League save.' };
       }
       this.data = normalized;
+      this.activeId = uid('league_');
       this.save();
-      return { ok: true, data: normalized };
+      return { ok: true, id: this.activeId };
     },
 
-    reset: function (mode) {
-      this.data = mode === 'demo' ? demoState() : {
-        version: 1,
-        league: { name: 'My Racing League', season: 'Season 1' },
-        points: DEFAULT_POINTS.slice(),
-        teams: [],
-        drivers: [],
-        tracks: [],
-        races: [],
-        driverAdjustments: [],
-        teamAdjustments: []
-      };
-      this.save();
-      return this.data;
+    leave: function () {
+      if (this.data) this.save();
+      this.data = null;
+      this.activeId = null;
+    },
+
+    /* ---------- files ---------- */
+
+    exportJSON: function () {
+      if (!this.data) return '{}';
+      var payload = clone(this.data);
+      payload.app = 'apex-league';
+      payload.exportedAt = new Date().toISOString();
+      return JSON.stringify(payload, null, 2);
     },
 
     nextColor: function () {

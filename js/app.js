@@ -51,6 +51,80 @@
     if (!pendingCelebration) pendingCelebration = before;
   }
 
+  function enterApp(view) {
+    document.getElementById('startScreen').hidden = true;
+    document.getElementById('appShell').hidden = false;
+    document.querySelector('.topbar').hidden = false;
+    document.querySelector('.footer').hidden = false;
+    document.body.classList.remove('is-home');
+    UI.resetCaches();
+    UI.renderAll();
+    setView(view || 'standings', true, false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function showStart() {
+    pendingCelebration = null;
+    UI.renderStart();
+    document.getElementById('startScreen').hidden = false;
+    document.getElementById('appShell').hidden = true;
+    document.querySelector('.topbar').hidden = true;
+    document.querySelector('.footer').hidden = true;
+    document.body.classList.add('is-home');
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (err) { /* file:// may block history updates */ }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function backToLeagues() {
+    if (Store.data) Store.save();
+    Store.leave();
+    showStart();
+  }
+
+  function createLeague() {
+    UI.openDialog({
+      title: 'Start a new league',
+      submitLabel: 'Start',
+      body: '<div class="form-grid">' +
+        UI.field({ label: 'League name', name: 'name', placeholder: 'e.g. Friday Night League', maxlength: 48 }) +
+        UI.field({ label: 'Season', name: 'season', value: 'Season 1', maxlength: 32 }) +
+        '</div>' +
+        '<p class="hint">The league opens with an empty grid and a 25\u201318\u201315 points scale. Everything can be changed later.</p>',
+      onSubmit: function (form) {
+        var values = readForm(form);
+        if (!values.name) return 'Name your league.';
+        Store.createLeague({ name: values.name, season: values.season || 'Season 1' });
+        enterApp('manage');
+        UI.toast(values.name + ' created \u2014 add your first team.');
+      }
+    });
+  }
+
+  function openSavedLeague(id) {
+    if (!Store.openLeague(id)) {
+      UI.toast('That league could not be opened.', 'err');
+      UI.renderStart();
+      return;
+    }
+    enterApp('standings');
+  }
+
+  function deleteSavedLeague(id) {
+    var entry = Store.listLeagues().find(function (league) { return league.id === id; });
+    if (!entry) return;
+    UI.confirm({
+      title: 'Delete league',
+      message: 'Delete \u201c' + entry.name + '\u201d from this browser? Downloaded save files are not affected.',
+      onConfirm: function () {
+        Store.deleteLeague(id);
+        showStart();
+        UI.toast(entry.name + ' deleted.');
+      }
+    });
+  }
+
   function readForm(form) {
     var values = {};
     new FormData(form).forEach(function (value, key) {
@@ -503,6 +577,7 @@
   /* ---------- files & league ---------- */
 
   function saveFile() {
+    if (!Store.data) return;
     var blob = new Blob([Store.exportJSON()], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
@@ -522,35 +597,16 @@
   function loadFile(file) {
     if (!file) return;
     file.text().then(function (text) {
-      var result = Store.importJSON(text);
+      var result = Store.importLeague(text);
       if (!result.ok) {
         UI.toast(result.error, 'err');
         return;
       }
-      UI.resetCaches();
-      UI.renderAll();
-      setView('standings');
-      UI.toast('League loaded from ' + file.name);
+      pendingCelebration = null;
+      enterApp('standings');
+      UI.toast('League opened from ' + file.name);
     }).catch(function () {
       UI.toast('Could not read that file.', 'err');
-    });
-  }
-
-  function startOver(mode) {
-    var demo = mode === 'demo';
-    UI.confirm({
-      title: demo ? 'Load demo league' : 'Start an empty league',
-      message: demo
-        ? 'Replace the current league with the demo grid, tracks and three scored races?'
-        : 'This clears every team, driver, track, race and adjustment in this browser. Download a save file first if you want a copy.',
-      confirmLabel: demo ? 'Load demo' : 'Clear everything',
-      onConfirm: function () {
-        Store.reset(demo ? 'demo' : 'blank');
-        UI.resetCaches();
-        UI.renderAll();
-        setView('standings');
-        UI.toast(demo ? 'Demo league loaded.' : 'Empty league ready — add your first team.');
-      }
     });
   }
 
@@ -576,8 +632,10 @@
       case 'results-race': return editResults(id);
       case 'add-points-row': return addPointsRow();
       case 'remove-points-row': return removePointsRow();
-      case 'load-demo': return startOver('demo');
-      case 'reset-league': return startOver('blank');
+      case 'create-league': return createLeague();
+      case 'open-league': return openSavedLeague(id);
+      case 'delete-league': return deleteSavedLeague(id);
+      case 'back-to-leagues': return backToLeagues();
       default: return null;
     }
   }
@@ -651,8 +709,15 @@
     this.value = '';
     loadFile(file);
   });
+  $('#uploadLeagueBtn').addEventListener('click', function () { $('#startFileInput').click(); });
+  $('#startFileInput').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    this.value = '';
+    loadFile(file);
+  });
 
   window.addEventListener('hashchange', function () {
+    if (!Store.data) return;
     setView(window.location.hash.replace('#', ''), false);
   });
 
@@ -662,10 +727,7 @@
 
   /* ---------- boot ---------- */
 
-  UI.resetCaches();
-  UI.renderAll();
-  var initial = window.location.hash.replace('#', '');
-  setView(VIEWS.indexOf(initial) !== -1 ? initial : 'standings', false, false);
+  showStart();
 
   window.ApexApp = {
     setView: setView,

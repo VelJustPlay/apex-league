@@ -148,6 +148,48 @@
     c.teams.forEach(function (t) { totalsCache.teams.set(t.id, t.total); });
   }
 
+  /* ---------- start screen ---------- */
+
+  function relativeDate(iso) {
+    if (!iso) return 'just now';
+    var time = new Date(iso).getTime();
+    if (!time) return 'recently';
+    var minutes = Math.round(Math.max(0, Date.now() - time) / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return minutes + ' min ago';
+    var hours = Math.round(minutes / 60);
+    if (hours < 24) return hours + ' h ago';
+    var days = Math.round(hours / 24);
+    if (days < 30) return days + ' d ago';
+    return new Date(iso).toLocaleDateString();
+  }
+
+  function renderStart() {
+    var leagues = Store.listLeagues();
+    var countEl = $('#savedLeagueCount');
+    if (countEl) {
+      countEl.textContent = leagues.length
+        ? leagues.length + (leagues.length === 1 ? ' league in this browser' : ' leagues in this browser')
+        : 'No leagues yet';
+    }
+    var list = $('#leagueList');
+    if (!list) return;
+    if (!leagues.length) {
+      list.innerHTML = emptyState('i-trophy', 'Nothing saved yet', 'Start a new league or upload a save file to fill this list.');
+      return;
+    }
+    list.innerHTML = leagues.map(function (league) {
+      return '<div class="entity entity--league" data-key="' + esc(league.id) + '">' +
+        '<div class="entity__avatar" style="--c:#a855f7">' + esc(initials(league.name)) + '</div>' +
+        '<div class="entity__main"><strong>' + esc(league.name) + '</strong>' +
+        '<span class="entity__meta">' + esc(league.season) + ' \u00b7 ' + league.drivers + ' driver' + (league.drivers === 1 ? '' : 's') + ' \u00b7 ' + league.races + ' race' + (league.races === 1 ? '' : 's') + '</span></div>' +
+        '<span class="league-saved">' + esc(relativeDate(league.updatedAt)) + '</span>' +
+        '<button class="btn btn--sm btn--primary" type="button" data-act="open-league" data-id="' + esc(league.id) + '">Start</button>' +
+        '<button class="icon-btn icon-btn--danger" type="button" data-act="delete-league" data-id="' + esc(league.id) + '" title="Delete league"><svg class="ic"><use href="#i-trash"/></svg></button>' +
+        '</div>';
+    }).join('');
+  }
+
   /* ---------- chrome & standings ---------- */
 
   function renderChrome() {
@@ -667,6 +709,7 @@
 
   global.UI = {
     renderAll: function () {
+      if (!Store.data) return;
       renderChrome();
       renderPodium();
       renderWdc();
@@ -678,6 +721,7 @@
       renderPoints();
     },
     renderChrome: renderChrome,
+    renderStart: renderStart,
     renderPoints: renderPoints,
     celebrate: celebrate,
     snapshot: snapshot,

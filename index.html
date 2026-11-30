@@ -55,7 +55,41 @@
   </defs>
 </svg>
 
-<header class="topbar">
+<main class="start" id="startScreen">
+  <div class="start__inner">
+    <header class="start__brand">
+      <img class="start__logo" src="assets/logo.png" alt="Apex League logo" width="104" height="104">
+      <p class="eyebrow"><span class="pulse-dot"></span>Apex League &middot; League manager</p>
+      <h1>Start your championship</h1>
+      <p class="start__lead">Create a league from scratch or open a save file. Nothing is pre-filled &mdash; your teams, drivers, tracks and points are entirely yours.</p>
+    </header>
+
+    <div class="start__grid">
+      <section class="card">
+        <div class="card__head">
+          <div>
+            <h3>Your leagues</h3>
+            <p class="hint" id="savedLeagueCount">No leagues yet</p>
+          </div>
+        </div>
+        <div class="entity-list" id="leagueList"></div>
+      </section>
+
+      <section class="card start__actions">
+        <div>
+          <h3>Get started</h3>
+          <p class="hint">A new league opens with an empty grid and the 25&ndash;18&ndash;15 points scale, ready to customise.</p>
+        </div>
+        <button class="btn btn--primary" type="button" data-act="create-league"><svg class="ic"><use href="#i-plus"/></svg>Start a new league</button>
+        <button class="btn btn--ghost" type="button" id="uploadLeagueBtn"><svg class="ic"><use href="#i-upload"/></svg>Upload league file</button>
+        <input type="file" id="startFileInput" accept=".json,application/json" hidden>
+        <p class="hint">Leagues autosave in this browser. Download a file from any league to move it to another computer.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<header class="topbar" hidden>
   <a class="brand" href="#standings" aria-label="Apex League home">
     <img class="brand__logo" src="assets/logo.png" alt="" width="46" height="46">
     <span class="brand__text">
@@ -74,13 +108,14 @@
   </nav>
 
   <div class="topbar__tools">
+    <button class="btn btn--ghost btn--sm" type="button" data-act="back-to-leagues"><svg class="ic"><use href="#i-map"/></svg><span>Leagues</span></button>
     <button class="btn btn--ghost btn--sm" id="saveBtn" type="button"><svg class="ic"><use href="#i-download"/></svg><span>Save file</span></button>
     <button class="btn btn--ghost btn--sm" id="loadBtn" type="button"><svg class="ic"><use href="#i-upload"/></svg><span>Load file</span></button>
     <input id="fileInput" type="file" accept=".json,application/json" hidden>
   </div>
 </header>
 
-<main class="page">
+<main class="page" id="appShell" hidden>
 
   <!-- STANDINGS -->
   <section class="view" id="view-standings" data-view="standings">
@@ -279,16 +314,16 @@
     </div>
 
     <section class="card">
-      <div class="card__head"><div><h3>Start over</h3><p class="hint">Demo data is handy to explore. An empty league starts with a clean grid.</p></div></div>
+      <div class="card__head"><div><h3>League library</h3><p class="hint">Every league you create stays in this browser. Switch leagues or start a fresh one at any time.</p></div></div>
       <div class="row-actions">
-        <button class="btn btn--ghost" type="button" data-act="load-demo">Load demo league</button>
-        <button class="btn btn--danger-ghost" type="button" data-act="reset-league">Start empty league</button>
+        <button class="btn btn--ghost" type="button" data-act="back-to-leagues"><svg class="ic"><use href="#i-map"/></svg>All leagues</button>
+        <button class="btn btn--primary" type="button" data-act="create-league"><svg class="ic"><use href="#i-plus"/></svg>Start another league</button>
       </div>
     </section>
   </section>
 </main>
 
-<footer class="footer">
+<footer class="footer" hidden>
   <span>Apex League — league manager</span>
   <span>Saved locally in your browser · export a file to back it up</span>
 </footer>
