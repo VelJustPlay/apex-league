@@ -7,6 +7,7 @@
 
   var INDEX_KEY = 'apex-league-index-v1';
   var LEAGUE_PREFIX = 'apex-league-v1:';
+  var LEGACY_KEY = 'apex-league-v1';
   var DEFAULT_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   var TEAM_COLORS = ['#a855f7', '#e879f9', '#22d3ee', '#f59e0b', '#ec4899', '#6366f1', '#34d399', '#f97316', '#8b5cf6', '#f43f5e'];
 
@@ -45,6 +46,13 @@
 
   function isColor(value) {
     return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+  }
+
+  function looksLikeDemo(raw) {
+    if (!raw || !Array.isArray(raw.drivers)) return false;
+    if (!raw.league || raw.league.name !== 'Purple Apex League') return false;
+    var ids = raw.drivers.map(function (driver) { return driver && driver.id; });
+    return ids.indexOf('drv_kira') !== -1 && ids.indexOf('drv_juno') !== -1;
   }
 
   function normalize(raw) {
@@ -217,6 +225,22 @@
             };
           })
         : [];
+
+      // Never show a ghost or the old seeded demo league on a fresh start.
+      var legacy = readJSON(LEGACY_KEY);
+      if (legacy && looksLikeDemo(legacy)) {
+        try { global.localStorage.removeItem(LEGACY_KEY); } catch (err) { /* ignore */ }
+      }
+      var before = this.index.length;
+      this.index = this.index.filter(function (entry) {
+        var raw = readJSON(LEAGUE_PREFIX + entry.id);
+        if (!raw || looksLikeDemo(raw)) {
+          try { global.localStorage.removeItem(LEAGUE_PREFIX + entry.id); } catch (err) { /* ignore */ }
+          return false;
+        }
+        return true;
+      });
+      if (this.index.length !== before) writeJSON(INDEX_KEY, this.index);
       return this.index;
     },
 
