@@ -9,6 +9,7 @@
   var UI = window.UI;
   var VIEWS = ['standings', 'breakdown', 'manage', 'races', 'tracks', 'points'];
   var pendingCelebration = null;
+  var linkedFile = null;
 
   Store.init();
 
@@ -59,6 +60,7 @@
     document.body.classList.remove('is-home');
     UI.resetCaches();
     UI.renderAll();
+    syncFileButtons();
     setView(view || 'standings', true, false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -80,6 +82,7 @@
   function backToLeagues() {
     if (Store.data) Store.save();
     Store.leave();
+    linkedFile = null;
     showStart();
   }
 
@@ -96,6 +99,7 @@
         var values = readForm(form);
         if (!values.name) return 'Name your league.';
         Store.createLeague({ name: values.name, season: values.season || 'Season 1' });
+        linkedFile = null;
         enterApp('manage');
         UI.toast(values.name + ' created \u2014 add your first team.');
       }
@@ -109,6 +113,14 @@
       return;
     }
     enterApp('standings');
+    if (window.Files && window.Files.supported) {
+      window.Files.restore(id).then(function (handle) {
+        if (handle && Store.activeId === id) {
+          linkedFile = { handle: handle, name: handle.name };
+          syncFileButtons();
+        }
+      }).catch(function () {});
+    }
   }
 
   function deleteSavedLeague(id) {
@@ -119,6 +131,7 @@
       message: 'Delete \u201c' + entry.name + '\u201d from this browser? Downloaded save files are not affected.',
       onConfirm: function () {
         Store.deleteLeague(id);
+        if (window.Files) window.Files.forget(id);
         showStart();
         UI.toast(entry.name + ' deleted.');
       }
@@ -591,35 +604,111 @@
 
   /* ---------- files & league ---------- */
 
-  function saveFile() {
+  function downloadLeague() {
     if (!Store.data) return;
     var blob = new Blob([Store.exportJSON()], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
     link.href = url;
-    link.download = 'apex-league-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.download = window.Files ? window.Files.fileName(Store.data.league.name) : 'apex-league.json';
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-    UI.toast('League saved to your downloads.');
   }
 
-  function openFilePicker() {
+  function syncFileButtons() {
+    ['updateFileBtn', 'updateFileBtn2'].forEach(function (id) {
+      var button = document.getElementById(id);
+      if (!button) return;
+      button.classList.toggle('is-linked', !!linkedFile);
+      button.title = linkedFile
+        ? 'Write changes into ' + linkedFile.name
+        : 'Save to a file, then update that same file';
+    });
+  }
+
+  async function saveFile() {
+    if (!Store.data) return;
+    if (window.Files && window.Files.supported) {
+      try {
+        var handle = await window.Files.pickSave(Store.data.league.name);
+        await window.Files.write(handle, Store.exportJSON());
+        linkedFile = { handle: handle, name: handle.name };
+        if (Store.activeId) await window.Files.remember(Store.activeId, handle);
+        syncFileButtons();
+        UI.toast('Saved to ' + handle.name + '. Use Update file to write changes into it.');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        UI.toast('The file picker was unavailable, so a copy was downloaded.', 'err');
+      }
+    }
+    downloadLeague();
+    UI.toast('League downloaded as a new file.');
+  }
+
+  async function updateFile() {
+    if (!Store.data) return;
+    if (!window.Files || !window.Files.supported) {
+      UI.toast('This browser cannot overwrite files, so a new copy will download.', 'err');
+      saveFile();
+      return;
+    }
+    var handle = linkedFile ? linkedFile.handle : null;
+    if (!handle && Store.activeId) {
+      handle = await window.Files.restore(Store.activeId);
+    }
+    if (!handle) {
+      saveFile();
+      return;
+    }
+    try {
+      await window.Files.write(handle, Store.exportJSON());
+      linkedFile = { handle: handle, name: handle.name };
+      if (Store.activeId) await window.Files.remember(Store.activeId, handle);
+      syncFileButtons();
+      UI.toast('Updated ' + handle.name + ' in place.');
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      linkedFile = null;
+      syncFileButtons();
+      UI.toast('Could not update ' + (handle.name || 'the file') + '. Use Save file to pick a new one.', 'err');
+    }
+  }
+
+  function handlePickedFile(text, label, handle) {
+    var result = Store.importLeague(text);
+    if (!result.ok) {
+      UI.toast(result.error, 'err');
+      return;
+    }
+    pendingCelebration = null;
+    linkedFile = handle ? { handle: handle, name: handle.name } : null;
+    if (handle && Store.activeId) window.Files.remember(Store.activeId, handle);
+    enterApp('standings');
+    UI.toast('Opened ' + label + '.');
+  }
+
+  async function openFilePicker() {
+    if (window.Files && window.Files.supported) {
+      try {
+        var picked = await window.Files.pickOpen();
+        handlePickedFile(picked.text, picked.name, picked.handle);
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        UI.toast('Could not open that file.', 'err');
+        return;
+      }
+    }
     $('#fileInput').click();
   }
 
   function loadFile(file) {
     if (!file) return;
     file.text().then(function (text) {
-      var result = Store.importLeague(text);
-      if (!result.ok) {
-        UI.toast(result.error, 'err');
-        return;
-      }
-      pendingCelebration = null;
-      enterApp('standings');
-      UI.toast('League opened from ' + file.name);
+      handlePickedFile(text, file.name, null);
     }).catch(function () {
       UI.toast('Could not read that file.', 'err');
     });
@@ -717,6 +806,8 @@
 
   $('#saveBtn').addEventListener('click', saveFile);
   $('#saveBtn2').addEventListener('click', saveFile);
+  $('#updateFileBtn').addEventListener('click', updateFile);
+  $('#updateFileBtn2').addEventListener('click', updateFile);
   $('#loadBtn').addEventListener('click', openFilePicker);
   $('#loadBtn2').addEventListener('click', openFilePicker);
   $('#fileInput').addEventListener('change', function () {
@@ -724,7 +815,7 @@
     this.value = '';
     loadFile(file);
   });
-  $('#uploadLeagueBtn').addEventListener('click', function () { $('#startFileInput').click(); });
+  $('#uploadLeagueBtn').addEventListener('click', openFilePicker);
   $('#startFileInput').addEventListener('change', function () {
     var file = this.files && this.files[0];
     this.value = '';

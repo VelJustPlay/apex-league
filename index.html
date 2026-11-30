@@ -81,7 +81,7 @@
           <p class="hint">A new league opens with an empty grid and the 25&ndash;18&ndash;15 points scale, ready to customise.</p>
         </div>
         <button class="btn btn--primary" type="button" data-act="create-league"><svg class="ic"><use href="#i-plus"/></svg>Start a new league</button>
-        <button class="btn btn--ghost" type="button" id="uploadLeagueBtn"><svg class="ic"><use href="#i-upload"/></svg>Upload league file</button>
+        <button class="btn btn--ghost" type="button" id="uploadLeagueBtn"><svg class="ic"><use href="#i-upload"/></svg>Open league file</button>
         <input type="file" id="startFileInput" accept=".json,application/json" hidden>
         <p class="hint">Leagues autosave in this browser. Download a file from any league to move it to another computer.</p>
         <p class="storage-warning" id="storageWarning" hidden>This browser is blocking local storage, so leagues will not survive a reload. Use the save-file button inside a league to keep a copy.</p>
@@ -110,6 +110,7 @@
 
   <div class="topbar__tools">
     <button class="btn btn--ghost btn--sm" type="button" data-act="back-to-leagues"><svg class="ic"><use href="#i-map"/></svg><span>Leagues</span></button>
+    <button class="btn btn--ghost btn--sm" id="updateFileBtn" type="button"><svg class="ic"><use href="#i-check"/></svg><span>Update file</span></button>
     <button class="btn btn--ghost btn--sm" id="saveBtn" type="button"><svg class="ic"><use href="#i-download"/></svg><span>Save file</span></button>
     <button class="btn btn--ghost btn--sm" id="loadBtn" type="button"><svg class="ic"><use href="#i-upload"/></svg><span>Load file</span></button>
     <input id="fileInput" type="file" accept=".json,application/json" hidden>
@@ -308,10 +309,11 @@
           </label>
         </div>
         <div class="data-actions">
-          <button class="btn btn--primary" type="button" id="saveBtn2"><svg class="ic"><use href="#i-download"/></svg>Save league to file</button>
-          <button class="btn btn--ghost" type="button" id="loadBtn2"><svg class="ic"><use href="#i-upload"/></svg>Load league file</button>
+          <button class="btn btn--primary" type="button" id="saveBtn2"><svg class="ic"><use href="#i-download"/></svg>Save as file</button>
+          <button class="btn btn--ghost" type="button" id="updateFileBtn2"><svg class="ic"><use href="#i-check"/></svg>Update linked file</button>
+          <button class="btn btn--ghost" type="button" id="loadBtn2"><svg class="ic"><use href="#i-upload"/></svg>Open league file</button>
         </div>
-        <p class="hint">Your work autosaves in this browser. Download the file to keep a backup or edit it on another device, then load it back here.</p>
+        <p class="hint">Your work autosaves in this browser. Save once to choose a file, then use Update file to write changes into that same file. Opening a league file links it for updates too.</p>
       </section>
     </div>
 
@@ -348,6 +350,7 @@
 <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
 <script src="js/store.js"></script>
+<script src="js/files.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/app.js"></script>
 </body>
