@@ -451,32 +451,39 @@
 
   function resultRows(race) {
     var positions = {};
-    race.results.forEach(function (res) { positions[res.driverId] = res.position; });
+    var overrides = {};
+    race.results.forEach(function (res) {
+      positions[res.driverId] = res.position;
+      if (res.points !== undefined && res.points !== null) overrides[res.driverId] = res.points;
+    });
     return Store.compute().drivers.map(function (driver) {
-      var value = positions[driver.id] ? String(positions[driver.id]) : '';
+      var position = positions[driver.id];
+      var points = overrides[driver.id] !== undefined
+        ? overrides[driver.id]
+        : (position ? Store.pointsFor(position) : '');
       return '<div class="result-row" style="--team:' + UI.escapeHtml(driver.color) + '">' +
-        '<input class="result-row__pos" type="number" min="1" max="99" inputmode="numeric" data-driver-id="' + UI.escapeHtml(driver.id) + '" value="' + value + '" aria-label="Finishing position for ' + UI.escapeHtml(driver.name) + '">' +
+        '<input class="result-row__pos" type="number" min="1" max="99" inputmode="numeric" data-driver-id="' + UI.escapeHtml(driver.id) + '" value="' + (position || '') + '" aria-label="Finishing position for ' + UI.escapeHtml(driver.name) + '">' +
         '<div class="result-row__who"><i class="dot" style="--c:' + UI.escapeHtml(driver.color) + '"></i>' +
         '<div style="min-width:0"><strong>' + UI.escapeHtml(driver.name) + '</strong>' +
         '<span>' + UI.escapeHtml(driver.team ? driver.team.name : 'Free agent') + '</span></div></div>' +
-        '<span class="result-row__preview" data-preview></span>' +
+        '<label class="result-row__pts"><input type="number" min="0" step="0.5" inputmode="decimal" data-points-for="' + UI.escapeHtml(driver.id) + '" value="' + (points === '' ? '' : UI.escapeHtml(points)) + '" aria-label="Points for ' + UI.escapeHtml(driver.name) + '"><span>pts</span></label>' +
         '<svg class="car result-row__car"><use href="#f1-car"/></svg>' +
         '</div>';
     }).join('');
   }
 
-  function updateResultPreviews() {
-    Array.prototype.forEach.call(document.querySelectorAll('#modalBody input[data-driver-id]'), function (input) {
-      var row = input.closest('.result-row');
-      var preview = row ? row.querySelector('[data-preview]') : null;
-      if (!preview) return;
-      var position = Number(input.value);
-      if (!input.value || !Number.isFinite(position) || position < 1) {
-        preview.textContent = '';
-        return;
-      }
-      preview.textContent = '+' + Store.pointsFor(Math.round(position));
-    });
+  function syncResultPoints(positionInput) {
+    var row = positionInput.closest('.result-row');
+    var pointsInput = row ? row.querySelector('input[data-points-for]') : null;
+    if (!pointsInput) return;
+    var position = Number(positionInput.value);
+    pointsInput.value = positionInput.value && Number.isFinite(position) && position >= 1
+      ? Store.pointsFor(Math.round(position))
+      : '';
+  }
+
+  function syncAllResultPoints() {
+    Array.prototype.forEach.call(document.querySelectorAll('#modalBody input[data-driver-id]'), syncResultPoints);
   }
 
   function fillByStandings() {
@@ -485,14 +492,14 @@
     Array.prototype.forEach.call(document.querySelectorAll('#modalBody input[data-driver-id]'), function (input) {
       input.value = ranks.get(input.getAttribute('data-driver-id')) || '';
     });
-    updateResultPreviews();
+    syncAllResultPoints();
   }
 
   function clearPositions() {
     Array.prototype.forEach.call(document.querySelectorAll('#modalBody input[data-driver-id]'), function (input) {
       input.value = '';
     });
-    updateResultPreviews();
+    syncAllResultPoints();
   }
 
   function editResults(id) {
@@ -506,13 +513,12 @@
     UI.openDialog({
       title: 'Results \u00b7 ' + race.name,
       submitLabel: 'Save results',
-      body: '<p class="hint">Type a finishing position for each driver. Leave a field empty for DNF or DNS. Points follow your custom points system automatically.</p>' +
+      body: '<p class="hint">Type a finishing position for each driver. Leave a field empty for DNF or DNS. Points fill in from your scale and can be overridden per driver for this race.</p>' +
         '<div class="row-actions">' +
         '<button class="btn btn--sm btn--ghost" type="button" data-fill-order>Fill by current standings</button>' +
         '<button class="btn btn--sm btn--ghost" type="button" data-clear-positions>Clear all</button>' +
         '</div>' +
         '<div class="results-grid">' + resultRows(race) + '</div>',
-      onMount: updateResultPreviews,
       onSubmit: function (form) {
         var inputs = form.querySelectorAll('input[data-driver-id]');
         var used = {};
@@ -527,7 +533,16 @@
           }
           if (used[position]) return 'Two drivers cannot share P' + position + '.';
           used[position] = true;
-          results.push({ driverId: input.getAttribute('data-driver-id'), position: position });
+          var entry = { driverId: input.getAttribute('data-driver-id'), position: position };
+          var row = input.closest('.result-row');
+          var pointsInput = row ? row.querySelector('input[data-points-for]') : null;
+          var rawPoints = pointsInput ? pointsInput.value.trim() : '';
+          if (rawPoints !== '') {
+            var customPoints = Number(rawPoints);
+            if (!Number.isFinite(customPoints) || customPoints < 0) return 'Race points must be zero or more.';
+            if (customPoints !== Store.pointsFor(position)) entry.points = customPoints;
+          }
+          results.push(entry);
         }
         results.sort(function (a, b) { return a.position - b.position; });
 
@@ -686,7 +701,7 @@
 
   document.addEventListener('input', function (event) {
     if (event.target.closest('#modalBody')) {
-      if (event.target.matches('input[data-driver-id]')) updateResultPreviews();
+      if (event.target.matches('input[data-driver-id]')) syncResultPoints(event.target);
       return;
     }
     if (event.target.id === 'leagueName') {

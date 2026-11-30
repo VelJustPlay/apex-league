@@ -104,7 +104,13 @@
             res.position = pos;
             return true;
           })
-          .map(function (res) { return { driverId: String(res.driverId), position: res.position }; })
+          .map(function (res) {
+            var entry = { driverId: String(res.driverId), position: res.position };
+            if (res.points !== undefined && res.points !== null && res.points !== '' && Number.isFinite(Number(res.points))) {
+              entry.points = Number(res.points);
+            }
+            return entry;
+          })
           .sort(function (a, b) { return a.position - b.position; });
         return {
           id: String(r.id),
@@ -172,8 +178,20 @@
   function writeJSON(key, value) {
     try {
       global.localStorage.setItem(key, JSON.stringify(value));
+      return true;
     } catch (err) {
-      /* storage might be unavailable (private mode / file protocol) */
+      return false;
+    }
+  }
+
+  function storageAvailable() {
+    try {
+      var probe = '__apex_storage_probe__';
+      global.localStorage.setItem(probe, '1');
+      global.localStorage.removeItem(probe);
+      return true;
+    } catch (err) {
+      return false;
     }
   }
 
@@ -185,6 +203,7 @@
     init: function () {
       this.data = null;
       this.activeId = null;
+      this.storageOk = storageAvailable();
       var stored = readJSON(INDEX_KEY);
       this.index = Array.isArray(stored)
         ? stored.filter(function (entry) { return entry && entry.id; }).map(function (entry) {
@@ -207,9 +226,11 @@
     },
 
     save: function () {
-      if (!this.data || !this.activeId) return;
-      writeJSON(LEAGUE_PREFIX + this.activeId, this.data);
+      if (!this.data || !this.activeId) return false;
+      var ok = writeJSON(LEAGUE_PREFIX + this.activeId, this.data);
+      this.storageOk = ok && this.storageOk !== false;
       this.touchIndex();
+      return ok;
     },
 
     compute: function () {
@@ -248,7 +269,7 @@
         race.results.forEach(function (res) {
           var driver = driverById[res.driverId];
           if (!driver) return;
-          var pts = self.pointsFor(res.position);
+          var pts = res.points === undefined || res.points === null ? self.pointsFor(res.position) : Number(res.points);
           perDriver[res.driverId] = { position: res.position, points: pts };
           order.push({ driverId: res.driverId, position: res.position, points: pts });
           driver.starts += 1;
@@ -472,7 +493,13 @@
       if (!race) return null;
       race.results = results
         .filter(function (r) { return r && r.driverId && Number(r.position) >= 1; })
-        .map(function (r) { return { driverId: r.driverId, position: Math.round(Number(r.position)) }; })
+        .map(function (r) {
+          var entry = { driverId: r.driverId, position: Math.round(Number(r.position)) };
+          if (r.points !== undefined && r.points !== null && r.points !== '' && Number.isFinite(Number(r.points))) {
+            entry.points = Number(r.points);
+          }
+          return entry;
+        })
         .sort(function (a, b) { return a.position - b.position; });
       this.save();
       return race;

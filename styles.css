@@ -1218,14 +1218,34 @@ input[type="color"] {
 
 .result-row__who div span { display: block; }
 
-.result-row__preview {
+.result-row__pts { display: flex; align-items: center; gap: 4px; flex: none; }
+
+.result-row__pts input {
+  width: 58px;
+  padding: 7px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(168, 85, 247, 0.22);
+  background: rgba(9, 4, 18, 0.85);
   font-family: var(--font-num);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--green);
-  min-width: 34px;
   text-align: right;
-  flex: none;
+  outline: none;
+  color: #dcc9ff;
+}
+
+.result-row__pts input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.16); }
+
+.result-row__pts span { font-size: 10px; color: var(--muted); }
+
+.storage-warning {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #ffc2cd;
+  background: rgba(251, 113, 133, 0.09);
+  border: 1px solid rgba(251, 113, 133, 0.3);
+  border-radius: 10px;
+  padding: 9px 11px;
 }
 
 .result-row__car { width: 40px; color: var(--team); flex: none; }

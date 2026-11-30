@@ -84,6 +84,7 @@
         <button class="btn btn--ghost" type="button" id="uploadLeagueBtn"><svg class="ic"><use href="#i-upload"/></svg>Upload league file</button>
         <input type="file" id="startFileInput" accept=".json,application/json" hidden>
         <p class="hint">Leagues autosave in this browser. Download a file from any league to move it to another computer.</p>
+        <p class="storage-warning" id="storageWarning" hidden>This browser is blocking local storage, so leagues will not survive a reload. Use the save-file button inside a league to keep a copy.</p>
       </section>
     </div>
   </div>
@@ -291,6 +292,7 @@
           </div>
         </div>
         <div class="pts-grid" id="pointsGrid"></div>
+        <p class="hint">Every position is editable. You can also override the points for any driver in a single race from Races &rarr; Results.</p>
       </section>
 
       <section class="card">

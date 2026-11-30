@@ -166,6 +166,8 @@
 
   function renderStart() {
     var leagues = Store.listLeagues();
+    var warning = $('#storageWarning');
+    if (warning) warning.hidden = Store.storageOk !== false;
     var countEl = $('#savedLeagueCount');
     if (countEl) {
       countEl.textContent = leagues.length
