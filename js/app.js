@@ -8,6 +8,7 @@
   var Store = window.Store;
   var UI = window.UI;
   var VIEWS = ['standings', 'breakdown', 'manage', 'races', 'tracks', 'points'];
+  var pendingCelebration = null;
 
   Store.init();
 
@@ -32,7 +33,22 @@
         if (window.location.hash !== '#' + view) window.history.replaceState(null, '', '#' + view);
       } catch (err) { /* file:// may block history updates */ }
     }
+    if (view === 'standings' && pendingCelebration) {
+      var queued = pendingCelebration;
+      pendingCelebration = null;
+      requestAnimationFrame(function () { UI.celebrate(queued); });
+    }
     if (scroll !== false) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function celebrateOrQueue(before) {
+    if (!before) return;
+    var standings = document.getElementById('view-standings');
+    if (standings && !standings.hidden) {
+      requestAnimationFrame(function () { UI.celebrate(before); });
+      return;
+    }
+    if (!pendingCelebration) pendingCelebration = before;
   }
 
   function readForm(form) {
@@ -118,7 +134,7 @@
         var before = UI.snapshot();
         Store.deleteTeam(id);
         UI.renderAll();
-        UI.celebrate(before);
+        celebrateOrQueue(before);
         UI.toast(team.name + ' deleted.');
       }
     });
@@ -180,7 +196,7 @@
         var before = UI.snapshot();
         Store.deleteDriver(id);
         UI.renderAll();
-        UI.celebrate(before);
+        celebrateOrQueue(before);
         UI.toast(driver.name + ' removed.');
       }
     });
@@ -207,7 +223,7 @@
         var before = UI.snapshot();
         Store.addAdjustment(kind, id, points, values.reason);
         UI.renderAll();
-        UI.celebrate(before);
+        celebrateOrQueue(before);
         UI.toast((points > 0 ? '+' : '') + points + ' pts applied to ' + target.name + '.');
       }
     });
@@ -224,7 +240,7 @@
         var before = UI.snapshot();
         Store.deleteAdjustment(kind, id);
         UI.renderAll();
-        UI.celebrate(before);
+        celebrateOrQueue(before);
         UI.toast('Adjustment removed.');
       }
     });
@@ -283,7 +299,7 @@
         var before = UI.snapshot();
         Store.deleteTrack(id);
         UI.renderAll();
-        UI.celebrate(before);
+        celebrateOrQueue(before);
         UI.toast(track.name + ' deleted.');
       }
     });
@@ -353,7 +369,7 @@
         var before = UI.snapshot();
         Store.deleteRace(id);
         UI.renderAll();
-        UI.celebrate(before);
+        celebrateOrQueue(before);
         UI.toast(race.name + ' deleted.');
       }
     });
@@ -444,6 +460,7 @@
         var before = UI.snapshot();
         Store.setResults(id, results);
         UI.renderAll();
+        pendingCelebration = null;
         setView('standings');
         requestAnimationFrame(function () {
           UI.celebrate(before);
