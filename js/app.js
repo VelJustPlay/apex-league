@@ -618,14 +618,21 @@
   }
 
   function syncFileButtons() {
+    var isLinked = !!linkedFile;
     ['updateFileBtn', 'updateFileBtn2'].forEach(function (id) {
       var button = document.getElementById(id);
       if (!button) return;
-      button.classList.toggle('is-linked', !!linkedFile);
-      button.title = linkedFile
+      button.classList.toggle('is-linked', isLinked);
+      button.title = isLinked
         ? 'Write changes into ' + linkedFile.name
         : 'Save to a file, then update that same file';
     });
+    var info = document.getElementById('linkedFileInfo');
+    if (info) {
+      info.textContent = isLinked
+        ? 'Linked file: ' + linkedFile.name + ' — Update file writes into it.'
+        : 'No file linked yet — Save as file to choose one.';
+    }
   }
 
   async function saveFile() {
@@ -671,9 +678,14 @@
       UI.toast('Updated ' + handle.name + ' in place.');
     } catch (err) {
       if (err && err.name === 'AbortError') return;
-      linkedFile = null;
-      syncFileButtons();
-      UI.toast('Could not update ' + (handle.name || 'the file') + '. Use Save file to pick a new one.', 'err');
+      if (err && err.name === 'NotFoundError') {
+        linkedFile = null;
+        if (Store.activeId) window.Files.forget(Store.activeId);
+        syncFileButtons();
+        UI.toast('That file no longer exists. Use Save file to choose a new one.', 'err');
+        return;
+      }
+      UI.toast('Could not write to ' + (handle.name || 'the file') + '. Allow write access or use Save file.', 'err');
     }
   }
 
@@ -698,7 +710,8 @@
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        UI.toast('Could not open that file.', 'err');
+        UI.toast('The native file picker was blocked — choose a file instead.', 'err');
+        $('#fileInput').click();
         return;
       }
     }
