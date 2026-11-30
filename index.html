@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07040e">
 <title>Axion Point System — Racing league manager</title>
 <meta name="description" content="Run your own racing league: custom teams, drivers, tracks, points system, race results and live WDC & WCC standings.">
 <link rel="icon" href="assets/axion-favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true">
@@ -109,10 +110,10 @@
   </nav>
 
   <div class="topbar__tools">
-    <button class="btn btn--ghost btn--sm" type="button" data-act="back-to-leagues"><svg class="ic"><use href="#i-map"/></svg><span>Leagues</span></button>
-    <button class="btn btn--ghost btn--sm" id="updateFileBtn" type="button"><svg class="ic"><use href="#i-check"/></svg><span>Update file</span></button>
-    <button class="btn btn--ghost btn--sm" id="saveBtn" type="button"><svg class="ic"><use href="#i-download"/></svg><span>Save file</span></button>
-    <button class="btn btn--ghost btn--sm" id="loadBtn" type="button"><svg class="ic"><use href="#i-upload"/></svg><span>Load file</span></button>
+    <button class="btn btn--ghost btn--sm" type="button" data-act="back-to-leagues" title="All leagues" aria-label="All leagues"><svg class="ic"><use href="#i-map"/></svg><span>Leagues</span></button>
+    <button class="btn btn--ghost btn--sm" id="updateFileBtn" type="button" title="Write changes into the linked file" aria-label="Update linked file"><svg class="ic"><use href="#i-check"/></svg><span>Update file</span></button>
+    <button class="btn btn--ghost btn--sm" id="saveBtn" type="button" title="Save league to a file" aria-label="Save league to a file"><svg class="ic"><use href="#i-download"/></svg><span>Save file</span></button>
+    <button class="btn btn--ghost btn--sm" id="loadBtn" type="button" title="Open a league file" aria-label="Open a league file"><svg class="ic"><use href="#i-upload"/></svg><span>Load file</span></button>
     <input id="fileInput" type="file" accept=".json,application/json" hidden>
   </div>
 </header>
@@ -350,9 +351,9 @@
 
 <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
-<script src="js/store.js?v=8"></script>
-<script src="js/files.js?v=8"></script>
-<script src="js/ui.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/store.js?v=10"></script>
+<script src="js/files.js?v=10"></script>
+<script src="js/ui.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>
